@@ -1,0 +1,39 @@
+
+name: Build SpawnShulker
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobierz pliki
+        uses: actions/checkout@v4
+
+      - name: Zainstaluj Javę
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Rozpakuj projekt
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          mkdir extracted
+          unzip -q "$ZIP_FILE" -d extracted
+          POM=$(find extracted -name pom.xml -print -quit)
+          echo "PROJECT_DIR=$(dirname "$POM")" >> "$GITHUB_ENV"
+
+      - name: Zbuduj plugin
+        run: mvn -B -f "$PROJECT_DIR/pom.xml" package
+
+      - name: Pobierz gotowy plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpawnShulker
+          path: ${{ env.PROJECT_DIR }}/target/*.jar
+
