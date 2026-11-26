@@ -17,12 +17,23 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+          cache: maven
 
-      - name: Extract project
+      - name: Find and extract project
         run: |
           mkdir extracted
-          unzip -q SpawnShulker-spawn-only-source.zip -d extracted
+          ZIP=$(find . -maxdepth 2 -type f -iname '*.zip' | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "Nie znaleziono pliku ZIP!"
+            find . -maxdepth 3 -type f
+            exit 1
+          fi
+          unzip -q "$ZIP" -d extracted
           POM=$(find extracted -name pom.xml -print -quit)
+          if [ -z "$POM" ]; then
+            echo "Nie znaleziono pom.xml!"
+            exit 1
+          fi
           echo "PROJECT_DIR=$(dirname "$POM")" >> "$GITHUB_ENV"
 
       - name: Build plugin
